@@ -143,7 +143,8 @@
 
   // Any unexpected script error: say so on screen instead of silently doing nothing.
   function showCrash(msg) {
-    const target = !form.hidden ? '#form-error' : !$('#step-who').hidden ? '#who-error' : '#gate-error';
+    const target = !form.hidden ? '#form-error' : !$('#step-who').hidden ? '#who-error'
+      : !$('#step-done').hidden ? '#done-error' : '#gate-error';
     showError(target, 'เกิดข้อผิดพลาดในหน้าเว็บ กรุณารีเฟรชแล้วลองใหม่ (' + msg + ')');
   }
   window.addEventListener('error', (e) => showCrash(e.message || 'error'));
@@ -431,6 +432,7 @@
     showError('#form-error', '');
     try {
       const r = await call('submit', { id: currentId, data: d });
+      lastSavedAt = r.updated_at;
       form.hidden = true;
       $('#done-text').textContent = `${d.f1_title === 'อื่น ๆ' ? d.f1_title_other : d.f1_title}${d.f2_first_th} ${d.f3_last_th} · บันทึกเมื่อ ${r.updated_at}`;
       $('#step-done').hidden = false;
@@ -455,7 +457,20 @@
     search.focus();
   }
   $('#back-btn').addEventListener('click', backToPicker);
-  $('#edit-btn').addEventListener('click', () => { const id = currentId; if (id) open(id); else backToPicker(); });
+  // "แก้ไขข้อมูลอีกครั้ง": the form still holds what was just saved, so reopen it as is.
+  // (It used to call open(), whose loading text and errors went to the hidden picker → looked frozen.)
+  let lastSavedAt = '';
+  $('#edit-btn').addEventListener('click', () => {
+    if (!currentId) { backToPicker(); return; }
+    $('#step-done').hidden = true;
+    form.hidden = false;
+    showError('#form-error', '');
+    const note = $('#saved-note');
+    note.innerHTML = `ท่านบันทึกไว้แล้วเมื่อ <strong>${esc(lastSavedAt)}</strong> — แก้ไขได้ แล้วกดบันทึกอีกครั้ง`;
+    note.hidden = false;
+    syncAll();
+    window.scrollTo(0, 0);
+  });
 
   // ------------------------------------------------------------------ step 0: access code
   const gateCode = $('#gate-code');
