@@ -2,7 +2,7 @@
 // Leave API_URL empty to run in demo mode (sample people, nothing is saved).
 window.APP_CONFIG = {
   // Apps Script web-app URL ending in /exec (Deploy → Manage deployments)
-  API_URL: "https://script.google.com/macros/s/AKfycbwPmsmQbaXkLV-xZ_tu2oS7PlMb1eid20r8zbfbblN51xLJM5Z_vG_H8sD7byaa4mlh/exec",
+  API_URL: "https://script.google.com/macros/s/AKfycbweFlK-nh3imO0OiTiRU6-LXGgaA8lXy0jovFZJM0mH9-mtNu_-LvjwMlWymufnSZNdbw/exec",
 
   AIRPORT_TITLE: "ท่าอากาศยานแม่ฟ้าหลวง เชียงราย/ท่าอากาศยานเชียงใหม่",
   COMPANY_NAME: "บริษัท วิทยุการบินแห่งประเทศไทย จำกัด",
