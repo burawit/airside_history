@@ -4,7 +4,7 @@ window.APP_CONFIG = {
   // Apps Script web-app URL ending in /exec (Deploy → Manage deployments)
   API_URL: "https://script.google.com/macros/s/AKfycbwPmsmQbaXkLV-xZ_tu2oS7PlMb1eid20r8zbfbblN51xLJM5Z_vG_H8sD7byaa4mlh/exec",
 
-  AIRPORT_TITLE: "ท่าอากาศยานแม่ฟ้าหลวง เชียงราย",
+  AIRPORT_TITLE: "ท่าอากาศยานแม่ฟ้าหลวง เชียงราย/ท่าอากาศยานเชียงใหม่",
   COMPANY_NAME: "บริษัท วิทยุการบินแห่งประเทศไทย จำกัด",
 
   // Show only people whose `airports` column contains this text (e.g. "ทชร"). Empty = everyone in the sheet.
