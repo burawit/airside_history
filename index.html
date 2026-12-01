@@ -9,6 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+    integrity="sha512-h9FcoyWjHcOcmEVkxOfTLnmZFWIH0iZhZT1H2TbOq55xssQGEJHEaIm+PgoUaZbRvQTNTluNOEfb1ZRy6D3BOw=="
+    crossorigin="anonymous" referrerpolicy="no-referrer">
   <link rel="stylesheet" href="styles.css">
 </head>
 
@@ -268,19 +271,18 @@
 
       <section class="card">
         <h2 class="card-title"><span class="no-inline">26.</span> แผนที่ที่อยู่ปัจจุบัน</h2>
-        <p class="muted">กดปุ่มด้านล่างขณะอยู่ที่บ้าน หรือเปิด Google Maps กดค้างที่บ้านของท่าน คัดลอกพิกัด (เช่น 18.7764, 98.9930)
-          หรือลิงก์ แล้ววางในช่องนี้ — เจ้าหน้าที่จะพิมพ์แผนที่ลงแบบฟอร์มให้</p>
+        <p class="muted">กด <b>ใช้ตำแหน่งปัจจุบันของฉัน</b> ขณะอยู่ที่บ้าน แล้ว<b>ลากหมุดสีแดงไปวางบนหลังคาบ้าน</b>ของท่าน
+          (หรือแตะบนแผนที่ตรงบ้าน) ใช้ภาพดาวเทียมช่วยดูได้ — หรือวางพิกัด / ลิงก์ Google Maps ในช่องด้านล่าง</p>
         <div class="map-tools">
           <button type="button" class="btn" id="geo-btn">ใช้ตำแหน่งปัจจุบันของฉัน</button>
           <input type="text" id="map-paste" placeholder="วางพิกัด หรือลิงก์ Google Maps">
         </div>
+        <p class="hint" id="map-hint"></p>
+        <div class="map-box" id="map" role="application" aria-label="แผนที่ ลากหมุดหรือแตะเพื่อเลือกตำแหน่งบ้าน"></div>
         <div class="grid2">
           <label class="field"><span class="label">ละติจูด</span><input name="f26_lat" type="text" inputmode="decimal"></label>
           <label class="field"><span class="label">ลองจิจูด</span><input name="f26_lng" type="text" inputmode="decimal"></label>
         </div>
-        <p class="hint" id="map-hint"></p>
-        <div class="map-frame" id="map-frame" hidden><iframe id="map-iframe" title="แผนที่" loading="lazy"
-            referrerpolicy="no-referrer-when-downgrade"></iframe></div>
         <label class="field"><span class="label">จุดสังเกต / วิธีไป (ถ้ามี)</span>
           <input name="f26_note" type="text" placeholder="เช่น ซอยตรงข้ามร้าน 7-11 บ้านรั้วสีขาว"></label>
       </section>
@@ -310,6 +312,9 @@
 
   <footer class="foot muted">ข้อมูลส่วนบุคคลใช้เพื่อการขอบัตรอนุญาตเข้าพื้นที่ท่าอากาศยานเท่านั้น</footer>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"
+    integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g=="
+    crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>

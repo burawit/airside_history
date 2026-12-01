@@ -359,32 +359,149 @@
     const v = e.target.value.trim();
     if (!v) { $('#map-hint').textContent = ''; return; }
     const ll = parseLatLng(v);
-    if (ll) { setVal('f26_lat', ll[0]); setVal('f26_lng', ll[1]); $('#map-hint').textContent = '✓ ได้พิกัดแล้ว'; syncAll(); }
-    else if (/goo\.gl|maps\.app/.test(v)) $('#map-hint').textContent = 'ลิงก์แบบสั้นอ่านพิกัดไม่ได้ — เปิดลิงก์ใน Google Maps แล้วคัดลอกตัวเลขพิกัดมาวางแทน';
-    else $('#map-hint').textContent = 'ไม่พบพิกัดในข้อความนี้';
+    if (ll) { setVal('f26_lat', ll[0]); setVal('f26_lng', ll[1]); clearAccuracy(); setHint('✓ ได้พิกัดแล้ว — ' + FIX_TIP); syncAll(); }
+    else if (/goo\.gl|maps\.app/.test(v)) setHint('ลิงก์แบบสั้นอ่านพิกัดไม่ได้ — เปิดลิงก์ใน Google Maps แล้วคัดลอกตัวเลขพิกัดมาวางแทน');
+    else setHint('ไม่พบพิกัดในข้อความนี้');
   });
+
+  const FIX_TIP = 'ถ้าหมุดยังไม่ตรงบ้าน ลากหมุดไปวางบนหลังคาบ้าน หรือแตะบนแผนที่ตรงบ้าน';
+  const setHint = (msg) => { $('#map-hint').textContent = msg; };
+
+  // GPS: phones often return a rough first fix, so listen for up to 10 s and keep the most accurate reading.
+  let geoWatch = null;
   $('#geo-btn').addEventListener('click', () => {
-    if (!navigator.geolocation) { $('#map-hint').textContent = 'เบราว์เซอร์นี้หาตำแหน่งไม่ได้'; return; }
-    $('#map-hint').textContent = 'กำลังหาตำแหน่ง…';
-    navigator.geolocation.getCurrentPosition((pos) => {
-      setVal('f26_lat', pos.coords.latitude.toFixed(6));
-      setVal('f26_lng', pos.coords.longitude.toFixed(6));
-      $('#map-hint').textContent = `✓ ได้ตำแหน่งแล้ว (คลาดเคลื่อนประมาณ ${Math.round(pos.coords.accuracy)} ม.) ตรวจหมุดบนแผนที่ด้านล่าง`;
+    if (!navigator.geolocation) { setHint('เบราว์เซอร์นี้หาตำแหน่งไม่ได้'); return; }
+    if (geoWatch !== null) return;
+    const btn = $('#geo-btn');
+    let best = null;
+    const finish = () => {
+      if (geoWatch !== null) navigator.geolocation.clearWatch(geoWatch);
+      geoWatch = null;
+      clearTimeout(stopTimer);
+      btn.disabled = false;
+      btn.textContent = 'ใช้ตำแหน่งปัจจุบันของฉัน';
+      if (best) setHint(`✓ ได้ตำแหน่งแล้ว (คลาดเคลื่อนประมาณ ${Math.round(best.accuracy)} ม.) — ${FIX_TIP}`);
+    };
+    btn.disabled = true;
+    btn.textContent = 'กำลังหาตำแหน่ง…';
+    $('#map-paste').value = '';
+    setHint('กำลังหาตำแหน่ง… ถ้าอยู่ในบ้าน ไปใกล้หน้าต่างหรือออกไปนอกบ้านจะแม่นขึ้น');
+    const stopTimer = setTimeout(finish, 10000);
+    geoWatch = navigator.geolocation.watchPosition((pos) => {
+      const c = pos.coords;
+      if (best && c.accuracy >= best.accuracy) return;
+      best = { lat: c.latitude, lng: c.longitude, accuracy: c.accuracy };
+      setVal('f26_lat', best.lat.toFixed(6));
+      setVal('f26_lng', best.lng.toFixed(6));
+      lastPin = '';            // treat as a new location → recenter the map on it
       syncAll();
+      showAccuracy(best);
+      setHint(`กำลังหาตำแหน่งที่แม่นขึ้น… ตอนนี้คลาดเคลื่อนประมาณ ${Math.round(best.accuracy)} ม.`);
+      if (best.accuracy <= 15) finish();
     }, (err) => {
-      $('#map-hint').textContent = err.code === 1 ? 'ไม่ได้อนุญาตให้ใช้ตำแหน่ง — วางพิกัดจาก Google Maps แทนได้' : 'หาตำแหน่งไม่ได้ ลองใหม่ หรือวางพิกัดแทน';
-    }, { enableHighAccuracy: true, timeout: 15000 });
+      if (best) { finish(); return; }
+      finish();
+      setHint(err.code === 1 ? 'ไม่ได้อนุญาตให้ใช้ตำแหน่ง — แตะบนแผนที่ตรงบ้าน หรือวางพิกัดจาก Google Maps แทนได้'
+        : 'หาตำแหน่งไม่ได้ ลองใหม่ หรือแตะบนแผนที่ตรงบ้านแทน');
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
   });
-  let lastMap = '';
+
+  // Map: Leaflet (loaded from cdnjs in index.html). Satellite by default so people can find their own roof.
+  const MAP_HOME = [19.3, 99.4];   // northern Thailand (เชียงราย / เชียงใหม่) until a location is chosen
+  const MAP_HOME_ZOOM = 8;
+  const PIN_ZOOM = 18;
+  const mapBox = $('#map');
+  let map = null;
+  let pin = null;
+  let accCircle = null;
+  let lastPin = '';                // "lat,lng" the pin was last placed at
+
+  function initMap() {
+    if (!window.L) {
+      mapBox.innerHTML = '<p class="map-fail">โหลดแผนที่ไม่ได้ — กดปุ่มด้านบน หรือกรอก / วางพิกัดแทนได้</p>';
+      mapBox.style.height = 'auto';
+      return;
+    }
+    const esri = (path) => L.tileLayer(`https://server.arcgisonline.com/ArcGIS/rest/services/${path}/MapServer/tile/{z}/{y}/{x}`,
+      { maxZoom: 20, maxNativeZoom: 19, attribution: 'ภาพ © Esri' });
+    const satellite = L.layerGroup([esri('World_Imagery'), esri('Reference/World_Transportation'),
+      esri('Reference/World_Boundaries_and_Places')]);
+    const street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxZoom: 20, maxNativeZoom: 19, attribution: '© OpenStreetMap' });
+    map = L.map(mapBox, { center: MAP_HOME, zoom: MAP_HOME_ZOOM, layers: [satellite], scrollWheelZoom: false });
+    L.control.layers({ 'ดาวเทียม': satellite, 'แผนที่ถนน': street }, null, { collapsed: false, position: 'topright' }).addTo(map);
+    map.on('click', (e) => placePin(e.latlng, 'tap'));
+    // The form starts hidden (0×0 map). When it appears, fix the size and recenter.
+    let wasEmpty = true;
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(() => {
+        const empty = mapBox.clientWidth === 0;
+        map.invalidateSize(false);
+        if (wasEmpty && !empty) recenter();
+        wasEmpty = empty;
+      }).observe(mapBox);
+    }
+  }
+
+  const PIN_SVG = '<svg width="36" height="48" viewBox="0 0 36 48" aria-hidden="true">'
+    + '<path d="M18 47C18 47 34 28.5 34 17A16 16 0 1 0 2 17C2 28.5 18 47 18 47Z" fill="#c8102e" stroke="#fff" stroke-width="2.5"/>'
+    + '<circle cx="18" cy="17" r="6" fill="#fff"/></svg>';
+
+  function ensurePin(latlng) {
+    if (pin) { pin.setLatLng(latlng); return; }
+    pin = L.marker(latlng, {
+      draggable: true, autoPan: true, keyboard: true, title: 'ลากเพื่อย้ายหมุด',
+      icon: L.divIcon({ className: 'pin', html: PIN_SVG, iconSize: [36, 48], iconAnchor: [18, 46] }),
+    }).addTo(map);
+    pin.on('dragend', () => placePin(pin.getLatLng(), 'drag'));
+  }
+
+  // From the map (drag / tap): write the fields, don't move the view.
+  function placePin(latlng, how) {
+    const lat = latlng.lat.toFixed(6);
+    const lng = latlng.lng.toFixed(6);
+    setVal('f26_lat', lat);
+    setVal('f26_lng', lng);
+    lastPin = `${lat},${lng}`;
+    ensurePin(latlng);
+    clearAccuracy();
+    $('#map-paste').value = '';   // the pasted text no longer matches the pin
+    setHint(how === 'drag' ? '✓ ย้ายหมุดแล้ว — ตรวจว่าหมุดอยู่บนบ้านของท่าน' : '✓ วางหมุดแล้ว — ลากหมุดเพื่อปรับให้ตรงบ้านได้');
+    syncAll();
+  }
+
+  function showAccuracy(p) {
+    if (!map) return;
+    clearAccuracy();
+    accCircle = L.circle([p.lat, p.lng], { radius: p.accuracy, color: '#1d6fd8', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map);
+  }
+  function clearAccuracy() { if (accCircle) { accCircle.remove(); accCircle = null; } }
+
+  function recenter() {
+    if (!map) return;
+    if (pin) map.setView(pin.getLatLng(), Math.max(map.getZoom(), PIN_ZOOM - 1));
+    else map.setView(MAP_HOME, MAP_HOME_ZOOM);
+  }
+
+  // From the fields (typed, pasted, GPS, saved data): move the pin and center on it.
   function updateMap() {
+    if (!map) return;
     const lat = Number(getVal('f26_lat'));
     const lng = Number(getVal('f26_lng'));
     const ok = getVal('f26_lat') && getVal('f26_lng') && Math.abs(lat) <= 90 && Math.abs(lng) <= 180;
-    $('#map-frame').hidden = !ok;
-    if (!ok) return;
-    const src = `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
-    if (src !== lastMap) { $('#map-iframe').src = src; lastMap = src; }
+    if (!ok) {
+      if (pin) { pin.remove(); pin = null; map.setView(MAP_HOME, MAP_HOME_ZOOM); } // e.g. next person's empty form
+      clearAccuracy();
+      lastPin = '';
+      return;
+    }
+    const key = `${lat.toFixed(6)},${lng.toFixed(6)}`;
+    if (key === lastPin) return;
+    lastPin = key;
+    ensurePin([lat, lng]);
+    map.setView([lat, lng], Math.max(map.getZoom(), PIN_ZOOM));
   }
+  initMap();
 
   // ------------------------------------------------------------------ submit
   function collect() {

@@ -95,8 +95,15 @@ input.prefilled, textarea.prefilled { background: #f4f8ff; }
 
 .map-tools { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
 .map-tools input { flex: 1 1 240px; }
-.map-frame { border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; aspect-ratio: 11 / 10; margin-bottom: 12px; }
-.map-frame iframe { width: 100%; height: 100%; border: 0; display: block; }
+/* ข้อ 26 map: own stacking context so Leaflet's z-indexes stay under the sticky header */
+.map-box { position: relative; z-index: 0; height: 380px; max-height: 70vh; border: 1px solid var(--line-strong);
+  border-radius: 10px; overflow: hidden; margin-bottom: 12px; background: #e9edf2; font: inherit; }
+.map-box .leaflet-control-layers { font: 14px/1.4 inherit; }
+.map-box .leaflet-control-layers label { margin: 2px 0; }
+.map-fail { margin: 0; padding: 24px 16px; text-align: center; color: var(--muted); }
+.pin { background: none; border: 0; }
+.pin svg { display: block; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .45)); }
+.leaflet-dragging .pin svg { transform: translateY(-6px) scale(1.08); }
 
 .done { text-align: center; display: grid; gap: 10px; justify-items: center; }
 .done-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; font-size: 30px; font-weight: 700; }
