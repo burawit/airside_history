@@ -76,7 +76,7 @@ const CHOICES = {
 const DATE_FIELDS = ['f10_dob', 'f15_id_issue', 'f15_id_expiry', 'f18_passport_issue', 'f19_passport_expiry'];
 const ADDRESS_FIELDS = ['f23_address', 'f24_address', 'f25_address'];
 const REQUIRED = ['f1_title', 'f2_first_th', 'f3_last_th', 'f6_sex', 'f7_father', 'f8_mother', 'f9_marital',
-  'f10_dob', 'f12_nationality', 'f13_religion', 'f21_mobile', 'f23_address', 'f24_address',
+  'f10_dob', 'f12_nationality', 'f13_religion', 'f20_education', 'f21_mobile', 'f23_address', 'f24_address',
   'f25_first', 'f25_last', 'f25_relation', 'f25_phone', 'f27_certify'];
 // Wrong-ID lookups: at most `maxFail` per `windowSec` in total, then lookups pause until the window passes.
 const LOOKUP = { maxFail: 30, windowSec: 600 };
