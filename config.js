@@ -1,0 +1,15 @@
+// Settings for the แบบฟอร์มบันทึกประวัติ web form.
+// Leave API_URL empty to run in demo mode (sample people, nothing is saved).
+window.APP_CONFIG = {
+  // Apps Script web-app URL ending in /exec (Deploy → Manage deployments)
+  API_URL: "",
+
+  AIRPORT_TITLE: "ท่าอากาศยานแม่ฟ้าหลวง เชียงราย",
+  COMPANY_NAME: "บริษัท วิทยุการบินแห่งประเทศไทย จำกัด",
+
+  // Show only people whose `airports` column contains this text (e.g. "ทชร"). Empty = everyone in the sheet.
+  AIRPORT_FILTER: "",
+
+  EDUCATION: ["ปริญญาเอก", "ปริญญาโท", "ปริญญาตรี", "ปวส. / อนุปริญญา", "ปวช.", "มัธยมศึกษาตอนปลาย"],
+  RELATIONS: ["คู่สมรส", "บิดา", "มารดา", "บุตร", "พี่น้อง", "ญาติ", "เพื่อน"],
+};

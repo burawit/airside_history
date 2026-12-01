@@ -1,0 +1,8 @@
+# personal data — never push (public repo)
+*.csv
+*.xlsx
+*.xls
+*.pdf
+
+# macOS
+.DS_Store

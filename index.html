@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>แบบฟอร์มบันทึกประวัติ</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <span class="secret">ลับ</span>
+      <div>
+        <div class="brand-title">แบบฟอร์มบันทึกประวัติ</div>
+        <div class="brand-sub" id="airport-title"></div>
+      </div>
+    </div>
+  </header>
+
+  <div id="demo-banner" class="banner" hidden>
+    <strong>โหมดทดลอง</strong> ยังไม่ได้เชื่อมต่อ Google Sheets — ใช้รายชื่อตัวอย่าง และไม่บันทึกข้อมูล
+  </div>
+
+  <main class="container">
+    <!-- ============ STEP 1: who ============ -->
+    <section class="card" id="step-who">
+      <h1 class="card-title">เลือกชื่อของท่าน</h1>
+      <p class="muted">ค้นด้วยชื่อ หรือเลข 3 ตัวท้ายของบัตรประชาชน แล้วยืนยันด้วยเลขบัตรประชาชน 13 หลัก</p>
+
+      <div class="combo" id="combo">
+        <label class="field">
+          <span class="label">ชื่อ / เลขบัตรประชาชน</span>
+          <input id="who-search" type="text" autocomplete="off" role="combobox" aria-expanded="false"
+            aria-controls="who-list" placeholder="พิมพ์ชื่อ หรือเลขท้ายบัตร…">
+        </label>
+        <ul class="combo-list" id="who-list" role="listbox" hidden></ul>
+      </div>
+
+      <div id="verify" hidden>
+        <div class="picked" id="picked"></div>
+        <label class="field">
+          <span class="label">ยืนยันเลขบัตรประชาชน 13 หลัก</span>
+          <input id="verify-id" type="text" inputmode="numeric" autocomplete="off" maxlength="17"
+            placeholder="x-xxxx-xxxxx-xx-x">
+          <small class="hint" id="verify-hint"></small>
+        </label>
+        <button type="button" class="btn primary" id="verify-btn">เปิดแบบฟอร์ม</button>
+      </div>
+      <p class="error" id="who-error" hidden></p>
+    </section>
+
+    <!-- ============ STEP 2: form ============ -->
+    <form id="hist-form" novalidate hidden>
+      <div class="note" id="saved-note" hidden></div>
+
+      <section class="card">
+        <h2 class="card-title">ข้อมูลส่วนตัว</h2>
+
+        <div class="q"><span class="no">1.</span>
+          <div class="qbody">
+            <span class="label">คำนำหน้า <i>*</i></span>
+            <div class="radios" data-name="f1_title"></div>
+            <input name="f1_title_other" type="text" placeholder="ระบุ (ยศ, ตำแหน่ง)" hidden>
+          </div>
+        </div>
+
+        <div class="q"><span class="no">2.</span>
+          <div class="qbody grid2">
+            <label class="field"><span class="label">ชื่อ <i>*</i></span><input name="f2_first_th" type="text"></label>
+            <label class="field"><span class="label">Given name</span><input name="f2_first_en" type="text"></label>
+          </div>
+        </div>
+
+        <div class="q"><span class="no">3.</span>
+          <div class="qbody grid2">
+            <label class="field"><span class="label">นามสกุล <i>*</i></span><input name="f3_last_th" type="text"></label>
+            <label class="field"><span class="label">Family name</span><input name="f3_last_en" type="text"></label>
+          </div>
+        </div>
+
+        <div class="q"><span class="no">4.</span>
+          <label class="qbody field"><span class="label">ชื่ออื่น ๆ ที่ท่านใช้หรือเคยใช้มาก่อน</span>
+            <input name="f4_other_names" type="text" placeholder="ไม่มี เว้นว่างได้"></label>
+        </div>
+
+        <div class="q"><span class="no">5.</span>
+          <label class="qbody field"><span class="label">นามสกุลเดิมก่อนสมรส</span>
+            <input name="f5_maiden_name" type="text" placeholder="ไม่มี เว้นว่างได้"></label>
+        </div>
+
+        <div class="q"><span class="no">6.</span>
+          <div class="qbody"><span class="label">เพศ <i>*</i></span>
+            <div class="radios" data-name="f6_sex"></div>
+          </div>
+        </div>
+
+        <div class="q"><span class="no">7.</span>
+          <label class="qbody field"><span class="label">ชื่อบิดา (ชื่อ - นามสกุล) <i>*</i></span>
+            <input name="f7_father" type="text"></label>
+        </div>
+
+        <div class="q"><span class="no">8.</span>
+          <label class="qbody field"><span class="label">ชื่อมารดา (ชื่อ - นามสกุล) <i>*</i></span>
+            <input name="f8_mother" type="text"></label>
+        </div>
+
+        <div class="q"><span class="no">9.</span>
+          <div class="qbody"><span class="label">สถานภาพสมรส <i>*</i></span>
+            <div class="radios" data-name="f9_marital"></div>
+          </div>
+        </div>
+
+        <div class="q"><span class="no">10.</span>
+          <label class="qbody field"><span class="label">วันเกิด <i>*</i></span>
+            <input name="f10_dob" type="date"><small class="hint be" data-for="f10_dob"></small></label>
+        </div>
+
+        <div class="q"><span class="no">11.</span>
+          <div class="qbody grid2">
+            <label class="field"><span class="label">สถานที่เกิด อำเภอ / จังหวัด</span>
+              <input name="f11_birth_town" type="text" placeholder="เช่น เมือง / เชียงราย"></label>
+            <label class="field"><span class="label">ประเทศ</span><input name="f11_birth_country" type="text"></label>
+          </div>
+        </div>
+
+        <div class="q"><span class="no">12.</span>
+          <label class="qbody field"><span class="label">สัญชาติ <i>*</i></span>
+            <input name="f12_nationality" type="text"></label>
+        </div>
+
+        <div class="q"><span class="no">13.</span>
+          <div class="qbody"><span class="label">ศาสนา <i>*</i></span>
+            <div class="radios" data-name="f13_religion"></div>
+            <input name="f13_religion_other" type="text" placeholder="ระบุศาสนา" hidden>
+          </div>
+        </div>
+
+        <div class="q"><span class="no">14.</span>
+          <label class="qbody field"><span class="label">หมายเลขบัตรประจำตัวประชาชน</span>
+            <input name="f14_id" type="text" readonly class="ro"></label>
+        </div>
+
+        <div class="q"><span class="no">15.</span>
+          <div class="qbody grid2">
+            <label class="field"><span class="label">บัตรประชาชน วันที่ออก</span>
+              <input name="f15_id_issue" type="date"><small class="hint be" data-for="f15_id_issue"></small></label>
+            <label class="field"><span class="label">วันที่หมดอายุ</span>
+              <input name="f15_id_expiry" type="date"><small class="hint be" data-for="f15_id_expiry"></small></label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">หนังสือเดินทาง <span class="muted small">(ถ้ามี)</span></h2>
+        <div class="q"><span class="no">16.</span>
+          <label class="qbody field"><span class="label">หมายเลขหนังสือเดินทาง</span>
+            <input name="f16_passport_no" type="text" autocomplete="off"></label>
+        </div>
+        <div class="q"><span class="no">17.</span>
+          <label class="qbody field"><span class="label">ประเทศที่ออกหนังสือเดินทาง</span>
+            <input name="f17_passport_country" type="text"></label>
+        </div>
+        <div class="q"><span class="no">18.</span>
+          <label class="qbody field"><span class="label">วันที่ออกหนังสือเดินทาง</span>
+            <input name="f18_passport_issue" type="date"><small class="hint be" data-for="f18_passport_issue"></small></label>
+        </div>
+        <div class="q"><span class="no">19.</span>
+          <label class="qbody field"><span class="label">วันที่หมดอายุ</span>
+            <input name="f19_passport_expiry" type="date"><small class="hint be" data-for="f19_passport_expiry"></small></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">การศึกษาและการติดต่อ</h2>
+        <div class="q"><span class="no">20.</span>
+          <div class="qbody grid2">
+            <label class="field"><span class="label">ชื่อสถาบันการศึกษา</span>
+              <input name="f20_school" type="text"></label>
+            <label class="field"><span class="label">จบการศึกษาชั้นสูงสุด</span>
+              <input name="f20_education" type="text" list="edu-list"></label>
+            <datalist id="edu-list"></datalist>
+          </div>
+        </div>
+        <div class="q"><span class="no">21.</span>
+          <div class="qbody grid2">
+            <label class="field"><span class="label">หมายเลขโทรศัพท์</span>
+              <input name="f21_phone" type="tel" inputmode="tel"></label>
+            <label class="field"><span class="label">โทรศัพท์มือถือ <i>*</i></span>
+              <input name="f21_mobile" type="tel" inputmode="tel"></label>
+          </div>
+        </div>
+        <div class="q"><span class="no">22.</span>
+          <label class="qbody field"><span class="label">บริษัท สายการบิน / ผู้ประกอบการ</span>
+            <input name="f22_company" type="text"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">ที่อยู่</h2>
+        <div class="q"><span class="no">23.</span>
+          <div class="qbody grid-addr">
+            <label class="field"><span class="label">ที่อยู่ปัจจุบัน <i>*</i></span>
+              <textarea name="f23_address" rows="3"></textarea></label>
+            <label class="field"><span class="label">รหัสไปรษณีย์</span>
+              <input name="f23_postcode" type="text" inputmode="numeric" maxlength="5"></label>
+          </div>
+        </div>
+        <div class="q"><span class="no">24.</span>
+          <div class="qbody">
+            <span class="label">ที่อยู่ถาวร (ตามทะเบียนบ้าน) <i>*</i></span>
+            <div class="radios addr-mode" id="addr24-mode">
+              <label><input type="radio" name="addr24_mode" value="same" checked> ที่อยู่ตามที่อยู่ปัจจุบัน (ข้อ 23)</label>
+              <label><input type="radio" name="addr24_mode" value="new"> ใช้ที่อยู่ใหม่</label>
+            </div>
+            <div class="grid-addr" id="addr24-fields">
+              <label class="field"><span class="label">ที่อยู่ถาวร</span>
+                <textarea name="f24_address" rows="3"></textarea></label>
+              <label class="field"><span class="label">รหัสไปรษณีย์</span>
+                <input name="f24_postcode" type="text" inputmode="numeric" maxlength="5"></label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title"><span class="no-inline">25.</span> ผู้ที่สามารถติดต่อได้ในกรณีฉุกเฉิน</h2>
+        <div class="grid2">
+          <label class="field"><span class="label">ชื่อ <i>*</i></span><input name="f25_first" type="text"></label>
+          <label class="field"><span class="label">นามสกุล <i>*</i></span><input name="f25_last" type="text"></label>
+          <label class="field"><span class="label">ความสัมพันธ์ <i>*</i></span>
+            <input name="f25_relation" type="text" list="rel-list"></label>
+          <label class="field"><span class="label">หมายเลขโทรศัพท์ <i>*</i></span>
+            <input name="f25_phone" type="tel" inputmode="tel"></label>
+          <datalist id="rel-list"></datalist>
+        </div>
+        <span class="label">ที่อยู่ของผู้ติดต่อฉุกเฉิน</span>
+        <div class="radios addr-mode">
+          <label><input type="radio" name="addr25_mode" value="same" checked> ที่อยู่ตามที่อยู่ปัจจุบัน (ข้อ 23)</label>
+          <label><input type="radio" name="addr25_mode" value="new"> กรอกที่อยู่เอง</label>
+        </div>
+        <div class="grid-addr" id="addr25-fields">
+          <label class="field"><span class="label">ที่อยู่</span><textarea name="f25_address" rows="3"></textarea></label>
+          <label class="field"><span class="label">รหัสไปรษณีย์</span>
+            <input name="f25_postcode" type="text" inputmode="numeric" maxlength="5"></label>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title"><span class="no-inline">26.</span> แผนที่ที่อยู่ปัจจุบัน</h2>
+        <p class="muted">กดปุ่มด้านล่างขณะอยู่ที่บ้าน หรือเปิด Google Maps กดค้างที่บ้านของท่าน คัดลอกพิกัด (เช่น 18.7764, 98.9930)
+          หรือลิงก์ แล้ววางในช่องนี้ — เจ้าหน้าที่จะพิมพ์แผนที่ลงแบบฟอร์มให้</p>
+        <div class="map-tools">
+          <button type="button" class="btn" id="geo-btn">ใช้ตำแหน่งปัจจุบันของฉัน</button>
+          <input type="text" id="map-paste" placeholder="วางพิกัด หรือลิงก์ Google Maps">
+        </div>
+        <div class="grid2">
+          <label class="field"><span class="label">ละติจูด</span><input name="f26_lat" type="text" inputmode="decimal"></label>
+          <label class="field"><span class="label">ลองจิจูด</span><input name="f26_lng" type="text" inputmode="decimal"></label>
+        </div>
+        <p class="hint" id="map-hint"></p>
+        <div class="map-frame" id="map-frame" hidden><iframe id="map-iframe" title="แผนที่" loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"></iframe></div>
+        <label class="field"><span class="label">จุดสังเกต / วิธีไป (ถ้ามี)</span>
+          <input name="f26_note" type="text" placeholder="เช่น ซอยตรงข้ามร้าน 7-11 บ้านรั้วสีขาว"></label>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title"><span class="no-inline">27.</span> คำรับรอง</h2>
+        <label class="check certify"><input type="checkbox" name="f27_certify" value="รับรอง">
+          ข้าพเจ้าขอรับรองว่าข้อความข้างต้นทั้งหมดเป็นความจริงทุกประการ
+          <span class="muted">(I hereby certify that the above information are true and correct)</span></label>
+        <p class="error" id="form-error" hidden></p>
+        <div class="actions">
+          <button type="button" class="btn" id="back-btn">เปลี่ยนชื่อ</button>
+          <button type="submit" class="btn primary" id="submit-btn">บันทึกข้อมูล</button>
+        </div>
+      </section>
+    </form>
+
+    <!-- ============ STEP 3: done ============ -->
+    <section class="card done" id="step-done" hidden>
+      <div class="done-icon" aria-hidden="true">✓</div>
+      <h2>บันทึกข้อมูลแล้ว</h2>
+      <p id="done-text" class="muted"></p>
+      <button type="button" class="btn" id="edit-btn">แก้ไขข้อมูลอีกครั้ง</button>
+    </section>
+  </main>
+
+  <footer class="foot muted">ข้อมูลส่วนบุคคลใช้เพื่อการขอบัตรอนุญาตเข้าพื้นที่ท่าอากาศยานเท่านั้น</footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
