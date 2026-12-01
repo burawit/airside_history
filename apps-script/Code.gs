@@ -6,11 +6,15 @@
  *   2. Run `setup()` once (authorize). It creates the sheets People and Responses.
  *   3. Paste the staff list into People (File → Import → upload airside_people_seed.csv →
  *      "Replace current sheet" while People is selected, or copy-paste the rows under the header).
- *   4. Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.
- *   5. Put the /exec URL into config.js (API_URL).
+ *   4. Project Settings (⚙️) → Script Properties → add ACCESS_CODE = the code staff type to unlock the page.
+ *      Keep it here, not in this file: the repo is public.
+ *   5. Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.
+ *   6. Put the /exec URL into config.js (API_URL).
  *   After editing this file: Deploy → Manage deployments → Edit → Version: New version (same URL).
  *
  * API (POST, body = JSON as text/plain so the browser skips the CORS preflight)
+ *   Every action except "ping" must carry { code } matching ACCESS_CODE (case-insensitive), else 401.
+ *   Wrong codes are rate-limited (GATE below).
  *   { action: "people" }          → public: the picker list. NO ID numbers and no full surnames are sent — only a
  *                                   masked ID (x-xxxx-xxxxx-12-3), the first name and the surname initial.
  *   { action: "lookup", id }      → public: full 13-digit ID → that person's prefilled data + their saved answers.
@@ -76,6 +80,10 @@ const REQUIRED = ['f1_title', 'f2_first_th', 'f3_last_th', 'f6_sex', 'f7_father'
   'f25_first', 'f25_last', 'f25_relation', 'f25_phone', 'f27_certify'];
 // Wrong-ID lookups: at most `maxFail` per `windowSec` in total, then lookups pause until the window passes.
 const LOOKUP = { maxFail: 30, windowSec: 600 };
+// Wrong access codes: same idea, counted separately.
+const GATE = { maxFail: 30, windowSec: 600 };
+// The access code lives in Project Settings → Script Properties (ACCESS_CODE), never in this file (public repo).
+const ACCESS_CODE_PROP = 'ACCESS_CODE';
 
 // ---------------------------------------------------------------- entry points
 function doGet() {
@@ -85,6 +93,7 @@ function doGet() {
 function doPost(e) {
   try {
     const req = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    if (req.action !== 'ping') checkCode_(req.code);
     switch (req.action) {
       case 'people': return json_(people_());
       case 'lookup': return json_(lookup_(req.id));
@@ -251,6 +260,20 @@ function maskId_(id) { return 'x-xxxx-xxxxx-' + id.slice(10, 12) + '-' + id.slic
 function checkRate_() {
   const n = Number(CacheService.getScriptCache().get('fail') || 0);
   if (n >= LOOKUP.maxFail) throw httpError_('มีการกรอกเลขผิดหลายครั้ง กรุณาลองใหม่ในอีก 10 นาที', 429);
+}
+
+const normCode_ = function (s) { return String(s || '').trim().toUpperCase(); };
+
+function checkCode_(code) {
+  const expected = normCode_(PropertiesService.getScriptProperties().getProperty(ACCESS_CODE_PROP));
+  if (!expected) throw httpError_('ยังไม่ได้ตั้งรหัสเข้าใช้งาน (Script Property: ACCESS_CODE)', 500);
+  const c = CacheService.getScriptCache();
+  const n = Number(c.get('codefail') || 0);
+  if (n >= GATE.maxFail) throw httpError_('กรอกรหัสผิดหลายครั้ง กรุณาลองใหม่ในอีก 10 นาที', 429);
+  if (normCode_(code) !== expected) {
+    c.put('codefail', String(n + 1), GATE.windowSec);
+    throw httpError_('รหัสเข้าใช้งานไม่ถูกต้อง', 401);
+  }
 }
 
 function failed_() {

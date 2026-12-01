@@ -44,6 +44,13 @@
   let people = [];
   let picked = null;   // entry from the picker list
   let currentId = '';  // verified 13-digit ID
+  let accessCode = ''; // shared code typed at the gate (checked by the server on every call)
+  const CODE_KEY = 'airside_access_code';
+  const normCode = (s) => String(s || '').trim().toUpperCase();
+  const store = {
+    get() { try { return sessionStorage.getItem(CODE_KEY) || ''; } catch (e) { return ''; } },
+    set(v) { try { if (v) sessionStorage.setItem(CODE_KEY, v); else sessionStorage.removeItem(CODE_KEY); } catch (e) { /* private mode */ } },
+  };
 
   // ------------------------------------------------------------------ Thai ID
   const digits = (s) => String(s || '').replace(/\D/g, '');
@@ -62,19 +69,26 @@
 
   // ------------------------------------------------------------------ API
   async function call(action, payload) {
-    if (DEMO) return demo(action, payload || {});
-    let res;
-    try {
-      // text/plain body = "simple" request, so Apps Script needs no CORS preflight
-      res = await fetch(CFG.API_URL, { method: 'POST', body: JSON.stringify(Object.assign({ action }, payload || {})) });
-    } catch (e) {
-      throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
-    }
+    const body = Object.assign({ action, code: accessCode }, payload || {});
     let data;
-    try { data = await res.json(); } catch (e) {
-      throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (ตรวจสอบ API_URL และการ deploy)');
+    if (DEMO) {
+      data = await demo(action, body);
+    } else {
+      let res;
+      try {
+        // text/plain body = "simple" request, so Apps Script needs no CORS preflight
+        res = await fetch(CFG.API_URL, { method: 'POST', body: JSON.stringify(body) });
+      } catch (e) {
+        throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+      }
+      try { data = await res.json(); } catch (e) {
+        throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (ตรวจสอบ API_URL และการ deploy)');
+      }
     }
-    if (!data.ok) throw new Error(data.error || 'เกิดข้อผิดพลาด');
+    if (!data.ok) {
+      if (data.code === 401) lock(data.error); // code changed or wrong → back to the gate
+      throw new Error(data.error || 'เกิดข้อผิดพลาด');
+    }
     return data;
   }
 
@@ -92,6 +106,7 @@
     const saved = {};
     return async function (action, p) {
       await new Promise((r) => setTimeout(r, 250));
+      if (normCode(p.code) !== 'DEMO') return { ok: false, code: 401, error: 'รหัสเข้าใช้งานไม่ถูกต้อง (โหมดทดลองใช้รหัส demo)' };
       if (action === 'people') {
         return { ok: true, people: seed.map((x) => ({ ref: x.id.slice(-4), mask: maskId(x.id),
           label: x.title + x.first_th + ' ' + x.last_th.charAt(0) + '.', airports: x.airports, done: !!saved[x.id] })) };
@@ -416,19 +431,63 @@
   $('#back-btn').addEventListener('click', backToPicker);
   $('#edit-btn').addEventListener('click', () => { const id = currentId; if (id) open(id); else backToPicker(); });
 
+  // ------------------------------------------------------------------ step 0: access code
+  const gateCode = $('#gate-code');
+  const gateBtn = $('#gate-btn');
+
+  function lock(msg) {
+    accessCode = '';
+    store.set('');
+    people = [];
+    currentId = '';
+    form.hidden = true;
+    $('#step-done').hidden = true;
+    $('#step-who').hidden = true;
+    $('#step-gate').hidden = false;
+    showError('#gate-error', msg || '');
+    gateCode.focus();
+  }
+
+  async function unlock(code, quiet) {
+    code = normCode(code);
+    if (!code) { showError('#gate-error', 'กรุณากรอกรหัสเข้าใช้งาน'); gateCode.focus(); return; }
+    gateBtn.disabled = true;
+    showError('#gate-error', '');
+    accessCode = code;
+    try {
+      const r = await call('people'); // the server checks the code here
+      store.set(code);
+      people = (r.people || []).filter((p) => !CFG.AIRPORT_FILTER || String(p.airports || '').includes(CFG.AIRPORT_FILTER));
+      search.placeholder = `พิมพ์ชื่อ หรือเลขท้ายบัตร… (${people.length} คน)`;
+      $('#step-gate').hidden = true;
+      $('#step-who').hidden = false;
+      gateCode.value = '';
+      search.focus();
+    } catch (err) {
+      if (accessCode) {           // not a 401 (lock() already cleared it): network/server problem
+        accessCode = '';
+        if (!quiet) showError('#gate-error', 'เปิดไม่ได้: ' + err.message);
+      } else if (quiet) {
+        showError('#gate-error', '');
+      }
+      $('#step-gate').hidden = false;
+      $('#step-who').hidden = true;
+    } finally {
+      gateBtn.disabled = false;
+    }
+  }
+
+  gateBtn.addEventListener('click', () => unlock(gateCode.value));
+  gateCode.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); unlock(gateCode.value); } });
+
   // ------------------------------------------------------------------ init
-  async function init() {
+  function init() {
     $('#airport-title').textContent = 'สำหรับขอบัตรรักษาความปลอดภัย ' + (CFG.AIRPORT_TITLE || '');
     $('#demo-banner').hidden = !DEMO;
     buildRadios();
-    try {
-      const r = await call('people');
-      people = (r.people || []).filter((p) => !CFG.AIRPORT_FILTER || String(p.airports || '').includes(CFG.AIRPORT_FILTER));
-      if (document.activeElement === search) renderList();
-      search.placeholder = `พิมพ์ชื่อ หรือเลขท้ายบัตร… (${people.length} คน)`;
-    } catch (err) {
-      showError('#who-error', 'โหลดรายชื่อไม่ได้: ' + err.message);
-    }
+    const saved = store.get();
+    if (saved) unlock(saved, true); // same tab reloaded: don't ask again
+    else gateCode.focus();
   }
   init();
 })();

@@ -25,11 +25,25 @@
 
   <div id="demo-banner" class="banner" hidden>
     <strong>โหมดทดลอง</strong> ยังไม่ได้เชื่อมต่อ Google Sheets — ใช้รายชื่อตัวอย่าง และไม่บันทึกข้อมูล
+    · รหัสทดลอง: <code>demo</code>
   </div>
 
   <main class="container">
+    <!-- ============ STEP 0: access code ============ -->
+    <section class="card" id="step-gate">
+      <h1 class="card-title">กรอกรหัสเข้าใช้งาน</h1>
+      <p class="muted">กรอกรหัสที่ได้รับจากเจ้าหน้าที่ เพื่อเปิดหน้าบันทึกประวัติ</p>
+      <label class="field">
+        <span class="label">รหัสเข้าใช้งาน</span>
+        <input id="gate-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"
+          placeholder="รหัส…">
+      </label>
+      <button type="button" class="btn primary" id="gate-btn">เข้าใช้งาน</button>
+      <p class="error" id="gate-error" hidden></p>
+    </section>
+
     <!-- ============ STEP 1: who ============ -->
-    <section class="card" id="step-who">
+    <section class="card" id="step-who" hidden>
       <h1 class="card-title">เลือกชื่อของท่าน</h1>
       <p class="muted">ค้นด้วยชื่อ หรือเลข 3 ตัวท้ายของบัตรประชาชน แล้วยืนยันด้วยเลขบัตรประชาชน 13 หลัก</p>
 
