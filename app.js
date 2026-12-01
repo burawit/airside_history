@@ -68,6 +68,7 @@
   const maskId = (id) => 'x-xxxx-xxxxx-' + id.slice(10, 12) + '-' + id.slice(12);
 
   // ------------------------------------------------------------------ API
+  const CALL_TIMEOUT_MS = 45000;
   async function call(action, payload) {
     const body = Object.assign({ action, code: accessCode }, payload || {});
     let data;
@@ -75,14 +76,22 @@
       data = await demo(action, body);
     } else {
       let res;
+      // never wait forever: a hung request used to leave the button greyed out with no message
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = ctl && setTimeout(() => ctl.abort(), CALL_TIMEOUT_MS);
+      const timedOut = (e) => e && e.name === 'AbortError';
       try {
-        // text/plain body = "simple" request, so Apps Script needs no CORS preflight
-        res = await fetch(CFG.API_URL, { method: 'POST', body: JSON.stringify(body) });
-      } catch (e) {
-        throw new Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
-      }
-      try { data = await res.json(); } catch (e) {
-        throw new Error('เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (ตรวจสอบ API_URL และการ deploy)');
+        try {
+          // text/plain body = "simple" request, so Apps Script needs no CORS preflight
+          res = await fetch(CFG.API_URL, { method: 'POST', body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
+        } catch (e) {
+          throw new Error(timedOut(e) ? 'เซิร์ฟเวอร์ไม่ตอบสนอง กรุณาลองใหม่อีกครั้ง' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่');
+        }
+        try { data = await res.json(); } catch (e) {
+          throw new Error(timedOut(e) ? 'เซิร์ฟเวอร์ไม่ตอบสนอง กรุณาลองใหม่อีกครั้ง' : 'เซิร์ฟเวอร์ตอบกลับไม่ถูกต้อง (ตรวจสอบ API_URL และการ deploy)');
+        }
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
     if (!data.ok) {
@@ -130,6 +139,15 @@
   let shown = [];
 
   function showError(where, msg) { const e = $(where); e.textContent = msg || ''; e.hidden = !msg; }
+  function showStatus(where, msg) { const e = $(where); if (e) { e.textContent = msg || ''; e.hidden = !msg; } }
+
+  // Any unexpected script error: say so on screen instead of silently doing nothing.
+  function showCrash(msg) {
+    const target = !form.hidden ? '#form-error' : !$('#step-who').hidden ? '#who-error' : '#gate-error';
+    showError(target, 'เกิดข้อผิดพลาดในหน้าเว็บ กรุณารีเฟรชแล้วลองใหม่ (' + msg + ')');
+  }
+  window.addEventListener('error', (e) => showCrash(e.message || 'error'));
+  window.addEventListener('unhandledrejection', (e) => showCrash((e.reason && e.reason.message) || String(e.reason)));
 
   function renderList() {
     const q = search.value.trim().toLowerCase();
@@ -210,8 +228,12 @@
   async function open(id) {
     if (!idOk(id)) { showError('#who-error', 'เลขบัตรประชาชนไม่ถูกต้อง'); return; }
     const btn = $('#verify-btn');
+    if (opening) return; // a second tap while waiting would start a second lookup
+    opening = true;
     btn.disabled = true;
+    btn.textContent = 'กำลังเปิดแบบฟอร์ม…';
     showError('#who-error', '');
+    showStatus('#who-status', 'กำลังโหลดข้อมูลของท่าน อาจใช้เวลาสักครู่…');
     try {
       const r = await call('lookup', { id });
       currentId = id;
@@ -219,13 +241,17 @@
       $('#step-who').hidden = true;
       $('#step-done').hidden = true;
       form.hidden = false;
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     } catch (err) {
-      showError('#who-error', err.message);
+      showError('#who-error', err.message || String(err));
     } finally {
+      opening = false;
       btn.disabled = false;
+      btn.textContent = 'เปิดแบบฟอร์ม';
+      showStatus('#who-status', '');
     }
   }
+  let opening = false;
 
   // ------------------------------------------------------------------ step 2: form
   function buildRadios() {
@@ -451,7 +477,9 @@
   async function unlock(code, quiet) {
     code = normCode(code);
     if (!code) { showError('#gate-error', 'กรุณากรอกรหัสเข้าใช้งาน'); gateCode.focus(); return; }
+    if (gateBtn.disabled) return; // already checking
     gateBtn.disabled = true;
+    gateBtn.textContent = 'กำลังตรวจสอบ…';
     showError('#gate-error', '');
     accessCode = code;
     try {
@@ -474,6 +502,7 @@
       $('#step-who').hidden = true;
     } finally {
       gateBtn.disabled = false;
+      gateBtn.textContent = 'เข้าใช้งาน';
     }
   }
 
