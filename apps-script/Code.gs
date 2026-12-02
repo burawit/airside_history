@@ -145,6 +145,7 @@ function lookup_(id) {
     throw httpError_('ไม่พบเลขบัตรประชาชนนี้ในรายชื่อ ตรวจสอบเลขอีกครั้ง', 404);
   }
   const saved = readResponses_().filter(function (r) { return String(r.id) === id; })[0] || null;
+  if (saved) PHONE_FIELDS.forEach(function (f) { saved[f] = phone_(saved[f]); });
   return { ok: true, person: p, saved: saved ? pick_(saved, FIELDS.concat(['updated_at', 'save_count'])) : null };
 }
 
@@ -165,6 +166,7 @@ function submit_(id, d) {
     rec[f] = v;
   });
   rec.f14_id = id;
+  PHONE_FIELDS.forEach(function (f) { rec[f] = phone_(rec[f]); });
   if (rec.f26_lat && !(Math.abs(Number(rec.f26_lat)) <= 90)) throw httpError_('ละติจูดไม่ถูกต้อง', 400);
   if (rec.f26_lng && !(Math.abs(Number(rec.f26_lng)) <= 180)) throw httpError_('ลองจิจูดไม่ถูกต้อง', 400);
   const missing = REQUIRED.filter(function (f) { return !rec[f]; });
@@ -209,6 +211,7 @@ function readPeople_() {
       o[k] = v == null ? '' : String(v).trim();
     });
     o.id = o.id.replace(/\D/g, '');
+    o.phone = phone_(o.phone);
     return o;
   }).filter(function (o) { return /^\d{13}$/.test(o.id); });
 }
@@ -253,6 +256,41 @@ function thaiIdOk_(s) {
   let sum = 0;
   for (let i = 0; i < 12; i++) sum += Number(s[i]) * (13 - i);
   return (11 - (sum % 11)) % 10 === Number(s[12]);
+}
+
+// Phone columns the sheet tends to turn into numbers (0812345678 → 812345678).
+const PHONE_FIELDS = ['f21_phone', 'f21_mobile', 'f25_phone'];
+
+/** Put back a leading 0 that a number-formatted cell dropped. Anything that isn't plain digits is left alone. */
+function phone_(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!/^\d+$/.test(s)) return s;
+  if (s.length === 9 && /^[689]/.test(s)) return '0' + s;      // mobile 08x/09x/06x
+  if (s.length === 8 && /^[2-7]/.test(s)) return '0' + s;      // landline 02x–07x
+  if (s.length === 11 && /^66/.test(s)) return '0' + s.slice(2); // 66xxxxxxxxx → 0xxxxxxxxx
+  return s;
+}
+
+/**
+ * Run once from the editor: makes phone columns plain text and restores lost leading zeros
+ * in People (phone) and Responses (f21_phone, f21_mobile, f25_phone).
+ */
+function fixPhones() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  [[SHEET_PEOPLE, ['phone']], [SHEET_RESP, PHONE_FIELDS]].forEach(function (job) {
+    const sh = ss.getSheetByName(job[0]);
+    if (!sh || sh.getLastRow() < 1) return;
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    job[1].forEach(function (k) {
+      const c = h.indexOf(k) + 1;
+      if (!c) return;
+      sh.getRange(1, c, sh.getMaxRows(), 1).setNumberFormat('@');
+      if (sh.getLastRow() < 2) return;
+      const rng = sh.getRange(2, c, sh.getLastRow() - 1, 1);
+      rng.setValues(rng.getValues().map(function (r) { return [phone_(r[0])]; }));
+    });
+  });
+  Logger.log('Phone columns fixed');
 }
 
 function maskId_(id) { return 'x-xxxx-xxxxx-' + id.slice(10, 12) + '-' + id.slice(12); }
